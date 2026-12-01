@@ -1,0 +1,25 @@
+I don't want you to start creating all AWS services simultaneously. Build the application first, then deploy it.
+1. Phase 1 – Application
+   
+   Build a working React + GraphQL TaskFlow application locally.
+2. Phase 2 – Database
+   
+   Create PostgreSQL schema and implement basic database operations.
+3. Phase 3 – Lambda
+   
+   Implement GraphQL queries to retrieve tasks.
+4. Phase 4 – ECS
+   
+   Dockerize the GraphQL server and deploy it to Fargate for mutations and subscriptions.
+5. Phase 5 – Security
+   
+   Configure IAM roles, Secrets Manager, VPC and security groups.
+6. Phase 6 – Frontend hosting
+   
+   Deploy React to S3 and CloudFront.
+7. Phase 7 – CI/CD
+   
+   Automate frontend, Lambda and ECS deployments using GitHub Actions.
+8. Phase 8 – Operations
+   
+   Configure CloudWatch alarms, monitoring and rollback.
