@@ -1,1 +1,7 @@
 **/.terraform/*
+
+# Terraform & Build Artifacts
+terraform/.terraform/
+terraform/*.tfstate*
+terraform/lambda_backend.zip
+frontend/.env.production

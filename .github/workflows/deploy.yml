@@ -1,0 +1,100 @@
+name: Deploy Feedback App (AWS + Terraform)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "deploy (full live stack) or teardown (zero-cost idle mode)"
+        required: true
+        default: "deploy"
+        type: choice
+        options:
+          - deploy
+          - teardown
+
+env:
+  AWS_REGION: ap-southeast-2
+  ECR_REPO: feedback-ecs
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Build Backend and Package Lambda
+        working-directory: backend
+        run: |
+          npm ci
+          npm run build
+          zip -rq ../terraform/lambda_backend.zip dist node_modules package.json
+
+      - name: Login to Amazon ECR
+        if: ${{ github.event.inputs.mode != 'teardown' }}
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and Push ECS Docker Image
+        if: ${{ github.event.inputs.mode != 'teardown' }}
+        working-directory: backend
+        run: |
+          IMAGE_URI="${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPO }}:latest"
+          docker build -t "$IMAGE_URI" .
+          docker push "$IMAGE_URI"
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.17.3"
+
+      - name: Terraform Apply (Deploy Full Stack)
+        if: ${{ github.event.inputs.mode != 'teardown' }}
+        working-directory: terraform
+        run: |
+          terraform init
+          terraform apply -auto-approve -var="enable_rds=true" -var="enable_ecs=true"
+          aws ecs update-service \
+            --cluster feedback-app-cluster \
+            --service feedback-app-service \
+            --force-new-deployment \
+            --query "service.serviceName" --output text
+
+      - name: Build and Sync Frontend to S3
+        if: ${{ github.event.inputs.mode != 'teardown' }}
+        run: |
+          cd terraform
+          QUERY_URL=$(terraform output -raw api_gateway_query_url)
+          ALB_URL=$(terraform output -raw ecs_alb_dns)
+          WS_URL="${ALB_URL/http:\/\//ws:\/\/}/subscriptions"
+          BUCKET=$(terraform output -raw s3_bucket_name)
+
+          cd ../frontend
+          printf "VITE_QUERY_API_URL=%s\nVITE_MUTATION_API_URL=%s/graphql\nVITE_WS_URL=%s\n" "$QUERY_URL" "$ALB_URL" "$WS_URL" > .env.production
+
+          npm ci
+          npm run build
+          aws s3 sync dist/ "s3://${BUCKET}/" --delete
+          echo "Frontend Live URL: http://${BUCKET}.s3-website-${AWS_REGION}.amazonaws.com"
+
+      - name: Terraform Teardown (Zero-Cost Idle Mode)
+        if: ${{ github.event.inputs.mode == 'teardown' }}
+        working-directory: terraform
+        run: |
+          terraform init
+          terraform apply -auto-approve -var="enable_rds=false" -var="enable_ecs=false"

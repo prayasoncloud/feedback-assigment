@@ -63,6 +63,7 @@ async function startServer() {
     });
     (0, ws_2.useServer)({ schema }, wsServer);
     const port = Number(process.env.PORT || 4000);
+    await (0, db_js_1.ensureTable)();
     httpServer.listen(port, "0.0.0.0", () => {
         console.log(`ECS GraphQL server listening on port ${port}`);
     });

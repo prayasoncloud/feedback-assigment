@@ -1,7 +1,7 @@
 import { graphql } from "graphql";
 import { makeExecutableSchema } from "@graphql-tools/schema";
 import { typeDefs } from "../shared/schema.js";
-import { pool } from "../shared/db.js";
+import { pool, ensureTable } from "../shared/db.js";
 
 const resolvers = {
   Query: {
@@ -28,6 +28,7 @@ const schema = makeExecutableSchema({ typeDefs, resolvers });
 
 export const handler = async (event: any) => {
   try {
+    await ensureTable();
     const body = JSON.parse(event.body || "{}");
 
     const result = await graphql({

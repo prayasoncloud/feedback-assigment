@@ -22,6 +22,7 @@ const resolvers = {
 const schema = (0, schema_1.makeExecutableSchema)({ typeDefs: schema_js_1.typeDefs, resolvers });
 const handler = async (event) => {
     try {
+        await (0, db_js_1.ensureTable)();
         const body = JSON.parse(event.body || "{}");
         const result = await (0, graphql_1.graphql)({
             schema,

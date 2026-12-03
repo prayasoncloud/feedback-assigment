@@ -151,7 +151,13 @@ resource "aws_ecs_task_definition" "backend" {
       }
     }
   }])
+
+  depends_on = [
+    aws_lb_listener.http,
+    aws_secretsmanager_secret_version.db_credentials
+  ]
 }
+
 
 resource "aws_ecs_service" "backend" {
   count           = var.enable_ecs ? 1 : 0
@@ -173,5 +179,5 @@ resource "aws_ecs_service" "backend" {
     container_port   = 4000
   }
 
-  depends_on = [aws_lb_listener.http]
+  depends_on = [aws_lb_listener.http, aws_secretsmanager_secret_version.db_credentials]
 }

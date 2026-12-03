@@ -9,7 +9,7 @@ import { useServer } from "graphql-ws/use/ws";
 import { PubSub } from "graphql-subscriptions";
 
 import { typeDefs } from "../shared/schema.js";
-import { pool } from "../shared/db.js";
+import { pool, ensureTable } from "../shared/db.js";
 
 const pubsub = new PubSub();
 
@@ -93,6 +93,7 @@ async function startServer() {
 
   const port = Number(process.env.PORT || 4000);
 
+  await ensureTable();
   httpServer.listen(port, "0.0.0.0", () => {
     console.log(`ECS GraphQL server listening on port ${port}`);
   });
