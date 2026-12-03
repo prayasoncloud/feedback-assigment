@@ -1,0 +1,31 @@
+{
+  "name": "feedback-backend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev:ecs": "tsx watch src/ecs/server.ts",
+    "build": "tsc",
+    "start": "node dist/ecs/server.js"
+  },
+  "dependencies": {
+    "@apollo/server": "^5.5.4",
+    "@as-integrations/express5": "^1.1.2",
+    "@graphql-tools/schema": "^11.0.10",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "graphql": "^16.15.0",
+    "graphql-subscriptions": "^3.1.0",
+    "graphql-ws": "^6.4.3",
+    "pg": "^8.23.1",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
+    "@types/ws": "^8.18.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
